@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bebella® · Conectar WhatsApp Cochabamba</title>
+<style>
+  :root{--rosa:#c2577a;--rosa-claro:#fbeef3;--texto:#3a2b31;--gris:#7a6a70;--ok:#1e7e4f;--err:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fdf8fa;color:var(--texto);line-height:1.5}
+  main{max-width:640px;margin:40px auto;padding:0 20px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 2px 14px rgba(0,0,0,.06);padding:28px}
+  h1{font-size:1.5rem;margin:0 0 6px;color:var(--rosa)}
+  p.sub{margin:0 0 22px;color:var(--gris)}
+  ol{padding-left:20px;margin:0 0 24px}
+  ol li{margin-bottom:8px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+  #btn{background:#1877f2;color:#fff;font-weight:600;padding:14px 22px;width:100%;font-size:1.05rem}
+  #btn:disabled{opacity:.5;cursor:wait}
+  #estado{margin-top:18px;padding:12px 14px;border-radius:10px;display:none}
+  #estado.info{display:block;background:var(--rosa-claro)}
+  #estado.ok{display:block;background:#e7f5ee;color:var(--ok)}
+  #estado.err{display:block;background:#fdecea;color:var(--err)}
+  #resultado{display:none;margin-top:22px}
+  #resultado h2{font-size:1.1rem;margin:0 0 10px}
+  .dato{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#faf6f8;border:1px solid #eee;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .dato span{font-size:.85rem;color:var(--gris)}
+  .dato code{font-size:1rem;word-break:break-all}
+  .copiar{background:var(--rosa);color:#fff;padding:6px 12px;font-size:.85rem;white-space:nowrap}
+  #todo{background:#fff;border:2px solid var(--rosa);color:var(--rosa);padding:10px 16px;width:100%;margin-top:6px;font-weight:600}
+  .nota{font-size:.85rem;color:var(--gris);margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Conectar WhatsApp de Bebella® Cochabamba</h1>
+    <p class="sub">El número sigue funcionando en la app WhatsApp Business del celular y, además, se conecta al bot.</p>
+
+    <ol>
+      <li>Ten a mano el celular con <b>WhatsApp Business</b> actualizado.</li>
+      <li>Pulsa el botón azul e inicia sesión con Facebook.</li>
+      <li>Elige o crea el portafolio comercial y escribe el número de Cochabamba.</li>
+      <li>Cuando aparezca el <b>código QR</b>, escanéalo desde WhatsApp Business del celular.</li>
+      <li>Acepta compartir el historial de chats y espera el mensaje de éxito aquí.</li>
+    </ol>
+
+    <button id="btn" disabled>Cargando…</button>
+    <div id="estado"></div>
+
+    <div id="resultado">
+      <h2>✅ Datos de la conexión</h2>
+      <div class="dato"><div><span>ID de la cuenta de WhatsApp (WABA)</span><br><code id="waba">—</code></div><button class="copiar" data-c="waba">Copiar</button></div>
+      <div class="dato"><div><span>ID del número de teléfono</span><br><code id="phone">—</code></div><button class="copiar" data-c="phone">Copiar</button></div>
+      <div class="dato"><div><span>ID del negocio</span><br><code id="biz">—</code></div><button class="copiar" data-c="biz">Copiar</button></div>
+      <button id="todo">Copiar todo</button>
+    </div>
+
+    <p class="nota">Página privada de configuración de Bebella®. No compartas esta página fuera del equipo.</p>
+  </div>
+</main>
+
+<script>
+  const APP_ID    = '1842192647213688';
+  const CONFIG_ID = '3845560468936368';
+  const VERSION   = 'v26.0';
+
+  const btn = document.getElementById('btn');
+  const estado = document.getElementById('estado');
+  function aviso(txt, tipo){ estado.className = tipo; estado.innerHTML = txt; }
+
+  window.fbAsyncInit = function(){
+    FB.init({ appId: APP_ID, autoLogAppEvents: true, xfbml: true, version: VERSION });
+    btn.disabled = false;
+    btn.textContent = 'Conectar con Facebook';
+  };
+
+  // Datos que envía el flujo de Meta (IDs de la cuenta y del número)
+  window.addEventListener('message', function(event){
+    if (!event.origin.endsWith('facebook.com')) return;
+    let data;
+    try { data = JSON.parse(event.data); } catch(e){ return; }
+    if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+    console.log('Meta:', data);
+    if (data.event === 'CANCEL'){
+      const paso = data.data && data.data.current_step ? ' (paso: ' + data.data.current_step + ')' : '';
+      const err  = data.data && data.data.error_message ? '<br>' + data.data.error_message : '';
+      aviso('El proceso se cerró antes de terminar' + paso + '.' + err, 'err');
+      return;
+    }
+    const d = data.data || {};
+    document.getElementById('waba').textContent  = d.waba_id || '—';
+    document.getElementById('phone').textContent = d.phone_number_id || '—';
+    document.getElementById('biz').textContent   = d.business_id || '—';
+    document.getElementById('resultado').style.display = 'block';
+    aviso('🎉 ¡Número conectado! (' + data.event + '). Copia los datos y envíalos a Sylvia.', 'ok');
+  });
+
+  function alTerminar(resp){
+    if (resp.authResponse){
+      if (!estado.classList.contains('ok')) aviso('Sesión completada. Esperando los datos de la conexión…', 'info');
+    } else if (!estado.classList.contains('err')) {
+      aviso('No se completó el inicio de sesión. Puedes intentarlo de nuevo.', 'err');
+    }
+  }
+
+  btn.addEventListener('click', function(){
+    aviso('Se abrió una ventana de Facebook. Si no la ves, permite las ventanas emergentes para esta página.', 'info');
+    FB.login(alTerminar, {
+      config_id: CONFIG_ID,
+      response_type: 'code',
+      override_default_response_type: true,
+      extras: {
+        setup: {},
+        featureType: 'whatsapp_business_app_onboarding',
+        sessionInfoVersion: '3'
+      }
+    });
+  });
+
+  document.querySelectorAll('.copiar').forEach(function(b){
+    b.addEventListener('click', function(){
+      navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent);
+      b.textContent = '¡Listo!'; setTimeout(function(){ b.textContent = 'Copiar'; }, 1500);
+    });
+  });
+  document.getElementById('todo').addEventListener('click', function(){
+    const t = 'WABA: ' + document.getElementById('waba').textContent +
+              '\nPhone number ID: ' + document.getElementById('phone').textContent +
+              '\nBusiness ID: ' + document.getElementById('biz').textContent;
+    navigator.clipboard.writeText(t);
+    this.textContent = '¡Copiado!';
+  });
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/es_LA/sdk.js"></script>
+</body>
+</html>
